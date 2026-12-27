@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Розграфка: папір для друку</title>
+<meta name="description" content="Клітинка, лінійка, крапки, ізометрія, ноти та інші розграфлення з експортом у PDF у точних міліметрах.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d5a4c'/%3E%3Cpath d='M7 5h18v22H7z' fill='%23fff'/%3E%3Cpath d='M7 11h18M7 16h18M7 21h18M16 5v22M20.500 5v22' stroke='%237d93c8'/%3E%3Cpath d='M11.500 5v22' stroke='%23d32f4b' stroke-width='1.500'/%3E%3C/svg%3E">
+<style>
+:root{
+  --mat:#1d5a4c;--mat-line:#ffffff1c;--mat-ink:#e6f3ee;
+  --panel:#f3f6f4;--card:#fff;--ink:#16241f;--soft:#566760;--rule:#d3dcd7;
+  --accent:#c4233f;--accent-ink:#fff;--pick:#1d5a4c;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --mat:#12382f;--mat-line:#ffffff14;--mat-ink:#d5e8e0;
+  --panel:#151c19;--card:#1f2925;--ink:#e8efec;--soft:#9fb0a9;--rule:#34413b;
+  --accent:#d9405b;--pick:#6fc3ab}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--panel);
+  display:grid;grid-template-rows:44dvh minmax(0,1fr) auto;height:100dvh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+
+/* килимок для різання */
+#desk{position:relative;background-color:var(--mat);min-height:0;min-width:0;
+  background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+  background-size:24px 24px;background-position:-1px -1px}
+#scroll{position:absolute;inset:0;overflow:auto;display:flex;padding:16px 16px 50px}
+#sheet{margin:auto;display:block;flex:none;box-shadow:0 1px 2px #0005,0 8px 22px #0004}
+#deskbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;padding:6px 12px;color:var(--mat-ink);
+  background:var(--mat);font-size:14px;font-variant-numeric:tabular-nums}
+#deskbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#deskbar button{background:#ffffff1f;border:0;border-radius:6px;min-height:34px;padding:0 12px;color:inherit;white-space:nowrap}
+#deskbar button:focus-visible{outline-color:#fff}
+
+#panel{overflow-y:auto;min-height:0;padding:14px 16px 24px}
+h1{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:700}
+#types{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.type{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;text-align:center;font-size:13px;line-height:1.2;border-radius:8px}
+.type canvas{width:100%;aspect-ratio:4/3;border-radius:6px;border:2px solid var(--rule);background:#fff;display:block}
+.type[aria-pressed=true]{font-weight:700}
+.type[aria-pressed=true] canvas{border-color:var(--pick);box-shadow:0 0 0 2px var(--pick)}
+
+details{border-top:1px solid var(--rule);margin-top:16px}
+details+details{margin-top:0}
+summary{padding:13px 0;font-weight:650;cursor:pointer}
+details>div{padding-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.f{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center}
+.f>label{min-width:0}
+.f input[type=range]{grid-column:1/-1;width:100%;margin:0;height:24px;accent-color:var(--pick)}
+.num{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:14px}
+.num input{width:76px;text-align:right;font-variant-numeric:tabular-nums}
+.num i{font-style:normal;min-width:20px}
+input[type=number],input[type=text],select{background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;min-height:38px;font-size:16px;max-width:100%}
+input[type=color]{width:60px;height:38px;border:1px solid var(--rule);border-radius:6px;padding:3px;background:var(--card)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--pick);margin:0}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quad label{font-size:14px;display:grid;gap:4px}
+.quad input{width:100%}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--rule)}
+.plain{background:var(--card);border:1px solid var(--rule);border-radius:6px;min-height:40px;padding:0 14px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+.tpl{display:flex;gap:8px}
+.tpl button:first-child{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{color:var(--soft);font-size:14px;margin:0}
+
+#out{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--panel)}
+#out button{min-height:46px;border-radius:8px;padding:0 14px}
+#pdf{flex:1;border:0;background:var(--accent);color:var(--accent-ink);font-weight:650}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:8px;
+  opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;width:max-content;font-size:15px;z-index:5}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (min-width:820px){
+  body{grid-template:minmax(0,1fr) auto/390px minmax(0,1fr)}
+  #desk{grid-area:1/2/3/3}#panel{grid-area:1/1}#out{grid-area:2/1}
+  #scroll{padding:32px 32px 64px}
+}
+</style>
+</head>
+<body>
+<section id="desk" aria-label="Попередній перегляд">
+  <div id="scroll"><canvas id="sheet" role="img" aria-label="Аркуш із вибраним розграфленням"></canvas></div>
+  <div id="deskbar"><span id="info"></span><button id="side" hidden></button><button id="zoom" aria-label="Змінити масштаб перегляду">×1</button></div>
+</section>
+<main id="panel">
+  <h1>Розграфка</h1>
+  <div id="types" role="group" aria-label="Тип розграфлення"></div>
+  <details open><summary>Розграфлення</summary><div id="g-type"></div></details>
+  <details open><summary>Аркуш</summary><div id="g-page"></div></details>
+  <details><summary>Колір і товщина</summary><div id="g-ink"></div></details>
+  <details><summary>Поля та двосторонній друк</summary><div id="g-marg"></div></details>
+  <details><summary>Мої шаблони</summary><div id="g-tpl"></div></details>
+</main>
+<div id="out"><button id="pdf">Завантажити PDF</button><button class="plain" id="png">PNG</button><button class="plain" id="svg">SVG</button></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SIZES={A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],B5:[176,250],Letter:[215.9,279.4],Legal:[215.9,355.6]};
+
+/* ───── Рисувальник: шари з командами в міліметрах ───── */
+class Draw{
+  constructor(){this.layers=[]}
+  layer(color,width,o={}){const l={color,width,ops:[],...o};this.layers.push(l);return l}
+}
+const line=(l,a,b,c,d)=>l.ops.push(0,a,b,1,c,d);
+const dot=(l,x,y)=>l.ops.push(0,x,y,1,x+.002,y);
+const poly=(l,p)=>{p.forEach((q,i)=>l.ops.push(i?1:0,q[0],q[1]));l.ops.push(3)};
+const rect=(l,x,y,w,h)=>poly(l,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
+const circle=(l,x,y,r)=>{const k=r*.5522848;l.ops.push(0,x+r,y,2,x+r,y+k,x+k,y+r,x,y+r,2,x-k,y+r,x-r,y+k,x-r,y,2,x-r,y-k,x-k,y-r,x,y-r,2,x+k,y-r,x+r,y-k,x+r,y,3)};
+function walk(ops,M,L,C,Z){for(let i=0;i<ops.length;){const o=ops[i++];
+  if(o===0){M(ops[i],ops[i+1]);i+=2}else if(o===1){L(ops[i],ops[i+1]);i+=2}
+  else if(o===2){C(ops[i],ops[i+1],ops[i+2],ops[i+3],ops[i+4],ops[i+5]);i+=6}else Z()}}
+
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const mix=(c,bg,t)=>{const a=hex(c),b=hex(bg);return '#'+a.map((v,i)=>Math.round(b[i]+(v-b[i])*t).toString(16).padStart(2,'0')).join('')};
+/* скільки цілих кроків уміщується */
+const whole=(len,s)=>Math.max(1,Math.floor(len/s+1e-6));
+const fitArea=(A,sx,sy)=>{const w=whole(A.w,sx)*sx,h=whole(A.h,sy)*sy;return{x:A.x+(A.w-w)/2,y:A.y+(A.h-h)/2,w,h}};
+const isMaj=(i,n)=>n>1&&i%n===0;
+
+/* ───── Типи розграфлень ─────
+   поля: [ключ, назва, мін, макс, крок, типове, одиниця] | [ключ, назва, {варіанти}, типове] | [ключ, назва, true/false] */
+const FIT=['fit','Лише цілі клітинки, по центру',true];
+const FILL={lines:'Лінійка',grid:'Клітинка',dots:'Крапки',none:'Порожньо'};
+function fillArea(k,B,s,L){
+  if(k==='none')return;
+  const e=1e-6;
+  if(k==='lines')for(let y=s;y<B.h-e;y+=s)line(L.min,B.x,B.y+y,B.x+B.w,B.y+y);
+  if(k==='grid'){for(let y=s;y<B.h-e;y+=s)line(L.min,B.x,B.y+y,B.x+B.w,B.y+y);for(let x=s;x<B.w-e;x+=s)line(L.min,B.x+x,B.y,B.x+x,B.y+B.h)}
+  if(k==='dots')for(let y=s;y<B.h-e;y+=s)for(let x=s;x<B.w-e;x+=s)dot(L.dot,B.x+x,B.y+y);
+}
+const TYPES={
+grid:{name:'Клітинка',th:32,f:[['s','Крок клітинки',1,50,.5,5,'мм'],['m','Жирна лінія кожні',0,20,1,0,'кл.'],FIT],
+  draw(A,p,L){if(p.fit)A=fitArea(A,p.s,p.s);
+    for(let i=0;i*p.s<=A.w+1e-6;i++)line(isMaj(i,p.m)?L.maj:L.min,A.x+i*p.s,A.y,A.x+i*p.s,A.y+A.h);
+    for(let i=0;i*p.s<=A.h+1e-6;i++)line(isMaj(i,p.m)?L.maj:L.min,A.x,A.y+i*p.s,A.x+A.w,A.y+i*p.s);return A}},
+lines:{name:'Лінійка',th:44,f:[['s','Відстань між лініями',3,30,.5,8,'мм'],['top','Відступ зверху',0,80,1,12,'мм']],
+  draw(A,p,L){for(let y=p.top;y<=A.h+1e-6;y+=p.s)line(L.min,A.x,A.y+y,A.x+A.w,A.y+y);return A}},
+dots:{name:'Крапки',th:32,f:[['s','Крок',2,30,.5,5,'мм'],['d','Діаметр крапки',.1,2,.05,.4,'мм'],FIT],
+  draw(A,p,L){if(p.fit)A=fitArea(A,p.s,p.s);L.dot.width=p.d;
+    for(let y=0;y<=A.h+1e-6;y+=p.s)for(let x=0;x<=A.w+1e-6;x+=p.s)dot(L.dot,A.x+x,A.y+y);return A}},
+mm:{name:'Міліметрівка',th:26,f:[['s','Крок',1,5,.5,1,'мм'],['n','Середня лінія кожні',2,10,1,5,'кл.'],['m','Жирна лінія кожні',2,50,1,10,'кл.'],FIT],
+  draw(A,p,L){const b=p.fit?p.s*p.m:p.s;if(p.fit)A=fitArea(A,b,b);
+    const g=(i)=>i%p.m===0?L.maj:i%p.n===0?L.mid:L.min;
+    for(let i=0;i*p.s<=A.w+1e-6;i++)line(g(i),A.x+i*p.s,A.y,A.x+i*p.s,A.y+A.h);
+    for(let i=0;i*p.s<=A.h+1e-6;i++)line(g(i),A.x,A.y+i*p.s,A.x+A.w,A.y+i*p.s);return A}},
+cross:{name:'Хрестики',th:36,f:[['s','Крок',3,40,.5,10,'мм'],['d','Розмір хрестика',.5,10,.5,2,'мм'],FIT],
+  draw(A,p,L){if(p.fit)A=fitArea(A,p.s,p.s);const r=p.d/2;
+    for(let y=0;y<=A.h+1e-6;y+=p.s)for(let x=0;x<=A.w+1e-6;x+=p.s){const X=A.x+x,Y=A.y+y;line(L.min,X-r,Y,X+r,Y);line(L.min,X,Y-r,X,Y+r)}
+    A.pad=r;return A}},
+iso:{name:'Ізометрія',th:32,f:[['s','Сторона трикутника',2,40,.5,5,'мм'],['k','Вигляд',{l:'Лінії',d:'Крапки'},'l'],['o','Напрям',{v:'Вертикальні лінії',h:'Горизонтальні лінії'},'v'],['d','Діаметр крапки',.1,2,.05,.5,'мм'],FIT],
+  draw(A,p,L){const h=p.o==='h',dx=p.s*Math.sqrt(3)/2;if(p.fit)A=h?fitArea(A,p.s,dx):fitArea(A,dx,p.s);
+    const U=h?A.h:A.w,V=h?A.w:A.h,P=(u,v)=>h?[A.x+v,A.y+u]:[A.x+u,A.y+v],t=U*Math.tan(Math.PI/6);
+    if(p.k==='d'){L.dot.width=p.d;for(let i=0;i*dx<=U+1e-6;i++)for(let v=i%2?p.s/2:0;v<=V+1e-6;v+=p.s)dot(L.dot,...P(i*dx,v));return A}
+    for(let i=0;i*dx<=U+1e-6;i++)line(L.min,...P(i*dx,0),...P(i*dx,V));
+    for(let j=-Math.ceil(t/p.s);j*p.s<=V+t;j++){const v=j*p.s;line(L.min,...P(0,v),...P(U,v+t));line(L.min,...P(0,v),...P(U,v-t))}
+    return A}},
+hexg:{name:'Шестикутники',th:44,f:[['s','Сторона',2,40,.5,6,'мм'],['o','Орієнтація',{v:'Вершиною вгору',h:'Гранню вгору'},'v'],FIT],
+  draw(A,p,L){const h=p.o==='h',a=p.s,w=a*Math.sqrt(3);let U=h?A.h:A.w,V=h?A.w:A.h,ou=0,ov=0,nc,nr;
+    if(p.fit){nc=Math.max(1,Math.floor(U/w-.5+1e-6));nr=Math.max(1,Math.floor((V-a/2)/(1.5*a)+1e-6));
+      const u=(nc+.5)*w,v=1.5*a*nr+a/2;ou=(U-u)/2;ov=(V-v)/2;U=u;V=v}
+    else{nc=Math.ceil(U/w)+1;nr=Math.ceil(V/(1.5*a))+1;ou=-w/2;ov=-a/2}
+    const P=(u,v)=>h?[A.x+ov+v,A.y+ou+u]:[A.x+ou+u,A.y+ov+v];
+    for(let r=0;r<nr;r++)for(let c=0;c<nc;c++){const cx=(c+.5+(r%2)/2)*w,cy=a+r*1.5*a;
+      poly(L.min,[[0,-a],[w/2,-a/2],[w/2,a/2],[0,a],[-w/2,a/2],[-w/2,-a/2]].map(q=>P(cx+q[0],cy+q[1])))}
+    return p.fit?(h?{x:A.x+ov,y:A.y+ou,w:V,h:U}:{x:A.x+ou,y:A.y+ov,w:U,h:V}):A}},
+script:{name:'Прописи',th:54,f:[['x','Висота малих літер',2,25,.5,5,'мм'],['a','Верхні виносні',0,30,.5,5,'мм'],['b','Нижні виносні',0,30,.5,5,'мм'],['g','Проміжок між рядками',0,30,.5,3,'мм'],['ang','Нахил до рядка',30,90,1,65,'°'],['st','Крок похилих ліній',0,50,1,12,'мм']],
+  draw(A,p,L){const H=p.a+p.x+p.b,n=Math.max(1,Math.floor((A.h+p.g)/(H+p.g)+1e-6)),k=p.ang>=90?0:1/Math.tan(p.ang*Math.PI/180);
+    for(let i=0;i<n;i++){const y=A.y+i*(H+p.g),R=A.x+A.w,base=y+p.a+p.x;
+      if(p.a)line(L.min,A.x,y,R,y);if(p.b)line(L.min,A.x,y+H,R,y+H);
+      line(L.mid,A.x,y+p.a,R,y+p.a);line(L.maj,A.x,base,R,base);
+      if(p.st)for(let x=0;x-H*k<=A.w;x+=p.st){ /* обрізаємо похилу по краях */
+        const x0=A.x+x-H*k,x1=x0+H*k,y0=y+H,y1=y,cut=X=>y0-(X-x0)/k;
+        let a0=x0,b0=y0,a1=x1,b1=y1;
+        if(k){if(a0<A.x){b0=cut(A.x);a0=A.x}if(a1>R){b1=cut(R);a1=R}}
+        if(a0<=R&&a1>=A.x)line(L.min,a0,b0,a1,b1)}}
+    return A}},
+music:{name:'Ноти, табулатура',th:60,f:[['n','Ліній у стані',1,8,1,5,''],['s','Відстань між лініями',1,8,.25,2,'мм'],['g','Відстань між станами',3,60,1,12,'мм'],['k','З’єднувати стани по',1,6,1,1,''],['bar','Тактів у рядку',0,12,1,0,'']],
+  draw(A,p,L){const H=(p.n-1)*p.s,n=Math.max(1,Math.floor((A.h+p.g)/(H+p.g)+1e-6)),used=n*(H+p.g)-p.g,y0=A.y+(A.h-used)/2;
+    for(let i=0;i<n;i++){const y=y0+i*(H+p.g);for(let j=0;j<p.n;j++)line(L.min,A.x,y+j*p.s,A.x+A.w,y+j*p.s);
+      if(p.bar)for(let b=0;b<=p.bar;b++)line(L.min,A.x+A.w*b/p.bar,y,A.x+A.w*b/p.bar,y+H);
+      if(p.k>1&&i%p.k===0){const e=Math.min(n-1,i+p.k-1);if(e>i)line(L.maj,A.x,y,A.x,y0+e*(H+p.g)+H)}}
+    return A}},
+polar:{name:'Полярна',th:80,f:[['s','Крок кіл',2,50,.5,10,'мм'],['r','Кількість променів',0,72,1,24,''],['m','Жирне коло кожні',0,10,1,5,''],['full','Заповнити до кутів',false]],
+  draw(A,p,L){const x=A.x+A.w/2,y=A.y+A.h/2,lim=Math.min(A.w,A.h)/2,R=p.full?Math.hypot(A.w,A.h)/2:whole(lim,p.s)*p.s;
+    for(let i=1;i*p.s<=R+1e-6;i++)circle(isMaj(i,p.m)?L.maj:L.min,x,y,i*p.s);
+    for(let i=0;i<p.r;i++){const t=i/p.r*2*Math.PI;line(p.r%4===0&&i%(p.r/4)===0?L.maj:L.min,x,y,x+R*Math.cos(t),y+R*Math.sin(t))}return A}},
+persp:{name:'Перспектива',th:110,f:[['n','Точок сходу',{1:'Одна',2:'Дві'},'1'],['h','Горизонт від верху',0,100,1,42,'%'],['c','Точка сходу по ширині',0,100,1,50,'%'],['d','Винесення двох точок за край',0,200,5,30,'%'],['r','Променів з точки',12,120,4,48,''],['v','Крок вертикалей',0,50,1,0,'мм']],
+  draw(A,p,L){const y=A.y+A.h*p.h/100,R=2*Math.hypot(A.w,A.h)*(1+p.d/100),V=p.n==='1'?[A.x+A.w*p.c/100]:[A.x-A.w*p.d/100,A.x+A.w*(1+p.d/100)];
+    V.forEach(x=>{for(let i=0;i<p.r;i++){const t=(i+.5)/p.r*2*Math.PI;line(L.min,x,y,x+R*Math.cos(t),y+R*Math.sin(t))}});
+    if(p.v)for(let x=p.v;x<A.w;x+=p.v)line(L.min,A.x+x,A.y,A.x+x,A.y+A.h);
+    line(L.maj,A.x,y,A.x+A.w,y);return A}},
+log:{name:'Логарифмічна',th:120,f:[['k','Осі',{ll:'Обидві логарифмічні',ly:'Логарифмічна Y',lx:'Логарифмічна X'},'ll'],['dx','Декад по X',1,8,1,2,''],['dy','Декад по Y',1,8,1,3,''],['s','Поділок лінійної осі',5,100,5,40,'']],
+  draw(A,p,L){const lg=(n,f)=>{for(let d=0;d<n;d++)for(let i=1;i<10;i++){f((d+Math.log10(i))/n,i===1?L.maj:i===5?L.mid:L.min);if(i<5)f((d+Math.log10(i+.5))/n,L.min)}f(1,L.maj)};
+    const ln=f=>{for(let i=0;i<=p.s;i++)f(i/p.s,i%10===0?L.maj:i%5===0?L.mid:L.min)};
+    const X=(t,l)=>line(l,A.x+t*A.w,A.y,A.x+t*A.w,A.y+A.h),Y=(t,l)=>line(l,A.x,A.y+(1-t)*A.h,A.x+A.w,A.y+(1-t)*A.h);
+    p.k==='ly'?ln(X):lg(p.dx,X);p.k==='lx'?ln(Y):lg(p.dy,Y);return A}},
+cornell:{name:'Корнелл',th:190,f:[['hd','Шапка',0,60,1,20,'мм'],['cue','Ширина колонки питань',20,120,1,55,'мм'],['sm','Висота підсумку',0,120,1,45,'мм'],['k','Заповнення',FILL,'lines'],['s','Крок',3,20,.5,8,'мм']],
+  draw(A,p,L){const y1=A.y+p.hd,y2=A.y+A.h-p.sm,c=Math.min(p.cue,A.w-10);
+    if(y2>y1)fillArea(p.k,{x:A.x+c,y:y1,w:A.w-c,h:y2-y1},p.s,L);
+    if(p.hd)line(L.maj,A.x,y1,A.x+A.w,y1);if(p.sm)line(L.maj,A.x,y2,A.x+A.w,y2);line(L.maj,A.x+c,y1,A.x+c,y2);return A}},
+table:{name:'Таблиця, планер',th:190,f:[['c','Колонок',1,31,1,2,''],['r','Рядків',1,60,1,4,''],['hd','Висота заголовка в комірці',0,30,1,8,'мм'],['g','Проміжок між комірками',0,20,.5,4,'мм'],['k','Заповнення',FILL,'lines'],['s','Крок',3,20,.5,7,'мм']],
+  draw(A,p,L){const w=(A.w-(p.c-1)*p.g)/p.c,h=(A.h-(p.r-1)*p.g)/p.r;if(w<=0||h<=0)return A;
+    for(let r=0;r<p.r;r++)for(let c=0;c<p.c;c++){const x=A.x+c*(w+p.g),y=A.y+r*(h+p.g),t=p.hd<h?p.hd:0;
+      fillArea(p.k,{x,y:y+t,w,h:h-t},p.s,L);if(t)line(L.mid,x,y+t,x+w,y+t);rect(L.maj,x,y,w,h)}return A}},
+story:{name:'Розкадровка',th:190,f:[['c','Кадрів у ряд',1,6,1,2,''],['a','Пропорції кадру',{'16:9':'16:9','9:16':'9:16','4:3':'4:3','1:1':'1:1','4:5':'4:5','2.39:1':'2,39:1'},'16:9'],['g','Проміжок',2,30,1,8,'мм'],['n','Рядків для нотаток',0,10,1,3,''],['s','Крок рядків',4,15,.5,7,'мм'],['t','Сітка третин',false]],
+  draw(A,p,L){const q=p.a.split(':'),k=q[1]/q[0];let w=(A.w-(p.c-1)*p.g)/p.c;if(w<=0)return A;w=Math.min(w,(A.h-p.n*p.s)/k);if(w<=0)return A;
+    const h=w*k,H=h+p.n*p.s,n=Math.max(1,Math.floor((A.h+p.g)/(H+p.g)+1e-6)),x0=A.x+(A.w-p.c*w-(p.c-1)*p.g)/2;
+    for(let r=0;r<n;r++)for(let c=0;c<p.c;c++){const x=x0+c*(w+p.g),y=A.y+r*(H+p.g);
+      if(p.t)for(const i of[1,2]){line(L.min,x+w*i/3,y,x+w*i/3,y+h);line(L.min,x,y+h*i/3,x+w,y+h*i/3)}
+      rect(L.maj,x,y,w,h);for(let i=1;i<=p.n;i++)line(L.min,x,y+h+i*p.s,x+w,y+h+i*p.s)}return A}}
+};
+
+/* ───── Стан ───── */
+const COMMON={size:'A4',cw:165,ch:205,land:false,pages:1,ml:10,mr:10,mt:10,mb:10,
+  color:'#5f7fc0',bg:'#ffffff',lw:.15,k:2.2,tone:75,frame:false,
+  red:false,redx:20,redside:'l',redc:'#d32f4b',mirror:false,scale:false};
+const LIM={cw:[50,600],ch:[50,600],pages:[1,200],ml:[0,80],mr:[0,80],mt:[0,80],mb:[0,80],lw:[.05,1.5],k:[1,5],tone:[15,100],redx:[0,150]};
+const ENUM={size:[...Object.keys(SIZES),'custom'],redside:['l','r']};
+const defs=t=>Object.fromEntries(TYPES[t].f.map(f=>[f[0],fType(f)==='num'?f[5]:fType(f)==='sel'?f[3]:f[2]]));
+function fType(f){return typeof f[2]==='number'?'num':typeof f[2]==='object'?'sel':'chk'}
+let S,evenView=false,zoom=1;
+function fresh(){return{type:'grid',...COMMON,p:Object.fromEntries(Object.keys(TYPES).map(t=>[t,defs(t)]))}}
+/* приймаємо лише відомі ключі у дозволених межах */
+function clean(v,def,lim,en){
+  if(typeof def==='boolean')return v===true||v==='1'||v==='true';
+  if(typeof def==='number'){v=typeof v==='string'&&!v.trim()?NaN:+v;return Number.isFinite(v)?(lim?Math.min(lim[1],Math.max(lim[0],v)):v):def}
+  if(en)return en.includes(String(v))?String(v):def;
+  return /^#[0-9a-f]{6}$/i.test(v)?v:def}
+function setField(st,f,v){const t=fType(f),d=defs(st.type)[f[0]];st.p[st.type][f[0]]=clean(v,d,t==='num'?[f[2],f[3]]:0,t==='sel'?Object.keys(f[2]):0)}
+function pack(){const q=new URLSearchParams({t:S.type});for(const k in COMMON)if(S[k]!==COMMON[k])q.set(k,typeof S[k]==='boolean'?+S[k]:S[k]);
+  const d=defs(S.type);for(const k in d)if(S.p[S.type][k]!==d[k])q.set('_'+k,typeof d[k]==='boolean'?+S.p[S.type][k]:S.p[S.type][k]);return q.toString()}
+function unpack(str){const q=new URLSearchParams(str),s=fresh();if(Object.hasOwn(TYPES,q.get('t')))s.type=q.get('t');
+  for(const k in COMMON)if(q.has(k))s[k]=clean(q.get(k),COMMON[k],LIM[k],ENUM[k]);
+  TYPES[s.type].f.forEach(f=>{if(q.has('_'+f[0]))setField(s,f,q.get('_'+f[0]))});return s}
+
+function pageSize(s=S){let[w,h]=s.size==='custom'?[s.cw,s.ch]:SIZES[s.size];return s.land?[Math.max(w,h),Math.min(w,h)]:s.size==='custom'?[w,h]:[w,h]}
+
+/* ───── Побудова сторінки ───── */
+function build(s,even,size){
+  const[W,H]=size||pageSize(s),flip=even&&s.mirror,ml=flip?s.mr:s.ml,mr=flip?s.ml:s.mr;
+  const D=new Draw(),t=s.tone/100,soft=mix(s.color,s.bg,t),L={
+    min:D.layer(soft,s.lw),dot:D.layer(soft,.4,{round:true}),mid:D.layer(mix(s.color,s.bg,(1+t)/2),s.lw*(1+s.k)/2),maj:D.layer(s.color,s.lw*s.k)};
+  const A0={x:ml,y:s.mt,w:Math.max(5,W-ml-mr),h:Math.max(5,H-s.mt-s.mb)};
+  const A=TYPES[s.type].draw({...A0},s.p[s.type],L);
+  if(s.frame)rect(L.maj,A.x,A.y,A.w,A.h);
+  const pad=Math.max(s.lw*s.k/2,L.dot.ops.length?L.dot.width/2:0,A.pad||0)+.02;
+  D.clip=[A.x-pad,A.y-pad,A.w+2*pad,A.h+2*pad];
+  if(s.red){const left=(s.redside==='l')!==flip;const x=left?s.redx:W-s.redx;line(D.layer(s.redc,Math.max(.25,s.lw*1.5),{free:true}),x,0,x,H)}
+  if(s.scale){const l=D.layer(s.color,.15,{free:true}),x=ml,y=H-4;line(l,x,y,x+50,y);for(let i=0;i<=50;i++)line(l,x+i,y,x+i,y-(i%10?i%5?1:1.6:2.4))}
+  D.W=W;D.H=H;D.bg=s.bg;return D}
+
+/* ───── Canvas ───── */
+function paint(cv,D,pxW,minPx){
+  const k=pxW/D.W;cv.width=Math.max(1,Math.round(pxW));cv.height=Math.max(1,Math.round(D.H*k));const c=cv.getContext('2d');
+  c.fillStyle=D.bg;c.fillRect(0,0,cv.width,cv.height);c.scale(k,k);
+  for(const l of D.layers){if(!l.ops.length)continue;c.save();if(!l.free){c.beginPath();c.rect(...D.clip);c.clip()}
+    c.beginPath();walk(l.ops,(x,y)=>c.moveTo(x,y),(x,y)=>c.lineTo(x,y),(...a)=>c.bezierCurveTo(...a),()=>c.closePath());
+    c.lineWidth=Math.max(l.width,(l.round?minPx*1.5:minPx)/k);c.lineCap=l.round?'round':'butt';c.strokeStyle=l.color;c.stroke();c.restore()}}
+
+/* ───── SVG ───── */
+const n3=v=>String(+v.toFixed(3));
+function toSVG(D){let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${n3(D.W)}mm" height="${n3(D.H)}mm" viewBox="0 0 ${n3(D.W)} ${n3(D.H)}"><defs><clipPath id="c"><rect x="${n3(D.clip[0])}" y="${n3(D.clip[1])}" width="${n3(D.clip[2])}" height="${n3(D.clip[3])}"/></clipPath></defs><rect width="100%" height="100%" fill="${D.bg}"/>`;
+  for(const l of D.layers){if(!l.ops.length)continue;const p=[];walk(l.ops,(x,y)=>p.push('M'+n3(x)+' '+n3(y)),(x,y)=>p.push('L'+n3(x)+' '+n3(y)),(...a)=>p.push('C'+a.map(n3).join(' ')),()=>p.push('Z'));
+    o+=`<path d="${p.join('')}" fill="none" stroke="${l.color}" stroke-width="${n3(l.width)}"${l.round?' stroke-linecap="round"':''}${l.free?'':' clip-path="url(#c)"'}/>`}
+  return o+'</svg>'}
+
+/* ───── PDF: власний векторний генератор, 1 мм = 72/25,4 пт ───── */
+const K=72/25.4,rgb=c=>hex(c).map(v=>n3(v/255)).join(' ');
+function pdfOps(D){const o=[`q ${(K).toFixed(6)} 0 0 ${(-K).toFixed(6)} 0 ${n3(D.H*K)} cm`];
+  if(D.bg.toLowerCase()!=='#ffffff')o.push(`${rgb(D.bg)} rg 0 0 ${n3(D.W)} ${n3(D.H)} re f`);
+  for(const l of D.layers){if(!l.ops.length)continue;o.push('q');if(!l.free)o.push(D.clip.map(n3).join(' ')+' re W n');
+    o.push(`${rgb(l.color)} RG ${n3(l.width)} w ${l.round?1:0} J`);let n=0;
+    walk(l.ops,(x,y)=>{if(++n%500===0)o.push('S');o.push(n3(x)+' '+n3(y)+' m')},(x,y)=>o.push(n3(x)+' '+n3(y)+' l'),(...a)=>o.push(a.map(n3).join(' ')+' c'),()=>o.push('h'));
+    o.push('S Q')}
+  o.push('Q');return o.join('\n')}
+async function deflate(u){if(typeof CompressionStream==='undefined')return null;
+  return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}
+async function toPDF(){
+  const enc=new TextEncoder(),out=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;out.push(b);len+=b.length};
+  const obj=(i,...x)=>{off[i]=len;put(i+' 0 obj\n');x.forEach(put);put('\nendobj\n')};
+  const[W,H]=pageSize(),two=S.mirror&&S.pages>1,first=two?6:5,title='FEFF'+[...('Розграфка: '+TYPES[S.type].name)].map(c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('');
+  put('%PDF-1.7\n');put(new Uint8Array([37,226,227,207,211,10]));
+  obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');
+  obj(2,`<</Type/Pages/Count ${S.pages}/Kids[${Array.from({length:S.pages},(_,i)=>first+i+' 0 R').join(' ')}]>>`);
+  obj(3,`<</Title<${title}>>>`);
+  for(const e of two?[0,1]:[0]){const raw=enc.encode(pdfOps(build(S,!!e))),z=await deflate(raw),b=z||raw;
+    obj(4+e,`<</Length ${b.length}${z?'/Filter/FlateDecode':''}>>stream\n`,b,'\nendstream')}
+  for(let i=0;i<S.pages;i++)obj(first+i,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${n3(W*K)} ${n3(H*K)}]/Resources<<>>/Contents ${two&&i%2?5:4} 0 R>>`);
+  const x=len,n=first+S.pages;put(`xref\n0 ${n}\n0000000000 65535 f \n`);for(let i=1;i<n;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<</Size ${n}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x}\n%%EOF\n`);return new Blob(out,{type:'application/pdf'})}
+
+/* ───── Інтерфейс ───── */
+const mk=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k in e?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...c);return e};
+let uid=0;
+function field(label,get,set,o){const id='f'+(++uid),lab=mk('label',{htmlFor:id},label);
+  if(o.sel){const e=mk('select',{id});for(const k in o.sel)e.append(mk('option',{value:k},o.sel[k]));e.value=get();e.onchange=()=>set(e.value);return mk('div',{className:'f'},lab,e)}
+  if(o.chk){const e=mk('input',{id,type:'checkbox'});e.checked=get();e.onchange=()=>set(e.checked);return mk('div',{className:'f'},lab,e)}
+  if(o.color){const e=mk('input',{id,type:'color'});e.value=get();e.oninput=()=>set(e.value);return mk('div',{className:'f'},lab,e)}
+  const[min,max,step,unit]=o.num,n=mk('input',{id,type:'number',min,max,step:'any',inputMode:'decimal'});n.value=get();
+  const box=mk('div',{className:'f'},lab,mk('span',{className:'num'},n,mk('i',{},unit||'')));let r;
+  const whole=Number.isInteger(step)&&['','кл.'].includes(unit||'');
+  const go=v=>{v=Math.min(max,Math.max(min,v));return whole?Math.round(v):v};
+  if(!o.bare){r=mk('input',{type:'range',min,max,step,value:get(),'aria-label':label});r.oninput=()=>{n.value=+r.value;set(+r.value)};box.append(r)}
+  n.oninput=()=>{const v=parseFloat(n.value);if(Number.isFinite(v)&&v>=min&&v<=max){set(go(v));if(r)r.value=v}};
+  n.onchange=()=>{const v=parseFloat(n.value),z=Number.isFinite(v)?go(v):get();n.value=z;set(z);if(r)r.value=z};
+  return box}
+const com=(k,label,o,after)=>field(label,()=>S[k],v=>{S[k]=v;after&&after();changed()},o);
+
+function drawPanels(){
+  const T=TYPES[S.type],P=S.p[S.type];
+  $('g-type').replaceChildren(...T.f.map(f=>field(f[1],()=>P[f[0]],v=>{P[f[0]]=v;changed()},fType(f)==='num'?{num:[f[2],f[3],f[4],f[6]]}:fType(f)==='sel'?{sel:f[2]}:{chk:1})));
+  const sz=Object.fromEntries(Object.keys(SIZES).map(k=>[k,`${k}: ${SIZES[k].map(v=>String(v).replace('.',',')).join('×')} мм`]));sz.custom='Власний розмір';
+  $('g-page').replaceChildren(com('size','Формат',{sel:sz},drawPanels),
+    ...(S.size==='custom'?[com('cw','Ширина',{num:[50,600,1,'мм'],bare:1}),com('ch','Висота',{num:[50,600,1,'мм'],bare:1})]:[]),
+    com('land','Альбомна орієнтація',{chk:1}),com('pages','Сторінок у PDF',{num:[1,200,1,''],bare:1}));
+  const sw=mk('div',{className:'sw'});[['#5f7fc0','Синій зошитовий'],['#8a7fc4','Фіолетовий'],['#4f9a86','Зелений'],['#d98a4e','Помаранчевий'],['#8b9399','Сірий'],['#222222','Чорний']].forEach(([c,n])=>{
+    const b=mk('button',{title:n,'aria-label':n});b.style.background=c;b.onclick=()=>{S.color=c;drawPanels();changed()};sw.append(b)});
+  $('g-ink').replaceChildren(sw,com('color','Колір ліній',{color:1}),com('bg','Колір паперу',{color:1}),
+    com('tone','Насиченість тонких ліній',{num:[15,100,1,'%']}),com('lw','Товщина ліній',{num:[.05,1.5,.05,'мм']}),com('k','Жирні товщі в',{num:[1,5,.1,'р.']}),com('frame','Рамка навколо розграфлення',{chk:1}));
+  const q=mk('div',{className:'quad'});[['mt','Зверху'],['mb','Знизу'],['ml','Ліворуч'],['mr','Праворуч']].forEach(([k,n])=>{
+    const e=mk('input',{type:'number',min:0,max:80,step:'any',inputMode:'decimal',value:S[k]});
+    e.oninput=()=>{const v=parseFloat(e.value);if(v>=0&&v<=80){S[k]=v;changed()}};e.onchange=()=>{e.value=S[k]=clean(e.value,S[k],LIM[k]);changed()};q.append(mk('label',{},n+', мм',e))});
+  $('g-marg').replaceChildren(q,com('red','Червона лінія поля',{chk:1},drawPanels),
+    ...(S.red?[com('redx','Відступ від краю',{num:[0,150,1,'мм']}),com('redside','З якого боку',{sel:{l:'Ліворуч',r:'Праворуч'}}),com('redc','Колір лінії поля',{color:1})]:[]),
+    com('mirror','Дзеркальні поля на парних сторінках',{chk:1}),com('scale','Контрольна шкала 50 мм унизу',{chk:1}),
+    mk('p',{className:'note'},'Друкуйте в масштабі 100 %, без «Припасувати до сторінки». Шкалу можна перевірити лінійкою.'));
+  drawTpl()}
+
+/* шаблони */
+const KEY='rozgrafka-templates';
+let tpl=[];try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))tpl=v.filter(x=>x&&typeof x.n==='string'&&typeof x.q==='string')}catch{}
+function saveTpl(){try{localStorage.setItem(KEY,JSON.stringify(tpl))}catch{toast('Браузер не дозволив зберегти шаблон')}}
+function drawTpl(){
+  const nm=mk('input',{type:'text',placeholder:'Назва шаблону',maxLength:60,'aria-label':'Назва шаблону'}),b=mk('button',{className:'plain'},'Зберегти');
+  b.onclick=()=>{const n=nm.value.trim()||TYPES[S.type].name+', '+(S.size==='custom'?S.cw+'×'+S.ch:S.size);tpl=tpl.filter(x=>x.n!==n);tpl.push({n,q:pack()});saveTpl();drawTpl()};
+  const link=mk('button',{className:'plain'},'Скопіювати посилання на ці налаштування');
+  link.onclick=async()=>{const u=location.href.split('#')[0]+'#'+pack();try{await navigator.clipboard.writeText(u);toast('Посилання скопійовано')}catch{prompt('Скопіюйте посилання:',u)}};
+  $('g-tpl').replaceChildren(mk('div',{className:'row'},nm,b),...tpl.map(x=>{
+    const o=mk('button',{className:'plain'},x.n),d=mk('button',{className:'plain','aria-label':'Видалити шаблон '+x.n},'Видалити');
+    o.onclick=()=>{S=unpack(x.q);all()};d.onclick=()=>{tpl=tpl.filter(y=>y!==x);saveTpl();drawTpl()};return mk('div',{className:'tpl'},o,d)}),
+    ...(tpl.length?[]:[mk('p',{className:'note'},'Шаблони зберігаються в цьому браузері.')]),link)}
+
+function drawTypes(){$('types').replaceChildren(...Object.keys(TYPES).map(t=>{
+  const cv=mk('canvas'),b=mk('button',{className:'type'},cv,TYPES[t].name),w=TYPES[t].th;b.dataset.t=t;
+  const s={...fresh(),type:t,ml:0,mr:0,mt:0,mb:0,tone:100};if(w>70)s.ml=s.mr=s.mt=s.mb=w*.06;if(t==='lines')s.p.lines.top=8;if(t==='persp')s.p.persp.r=28;if(t==='polar')s.p.polar.s=7;
+  paint(cv,build(s,false,[w,w*.75]),220,1.6);
+  b.onclick=()=>{S.type=t;all()};return b}))}
+function mark(){document.querySelectorAll('.type').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.type))}
+
+function preview(){
+  const sc=$('scroll'),cs=getComputedStyle(sc),aw=sc.clientWidth-parseFloat(cs.paddingLeft)*2,ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  if(aw<20||ah<20)return;
+  const two=S.mirror&&S.pages>1;if(!two)evenView=false;const D=build(S,evenView),w=Math.min(aw,ah*D.W/D.H)*zoom,h=w*D.H/D.W;
+  const dpr=Math.min(devicePixelRatio||1,Math.sqrt(12e6/(w*h)));
+  const cv=$('sheet');paint(cv,D,w*dpr,.55*dpr);cv.style.width=w+'px';cv.style.height=h+'px';
+  const f=v=>String(+v.toFixed(1)).replace('.',',');
+  $('info').textContent=`${f(D.W)}×${f(D.H)} мм`+(S.pages>1?`, ${S.pages} стор.`:'');
+  $('side').hidden=!two;$('side').textContent=evenView?'Парна':'Непарна';$('zoom').textContent='×'+zoom}
+let raf=0,ht=0;
+function changed(){cancelAnimationFrame(raf);raf=requestAnimationFrame(preview);clearTimeout(ht);ht=setTimeout(()=>{try{history.replaceState(null,'','#'+pack())}catch{}},300)}
+function all(){drawPanels();mark();changed()}
+
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2600)}
+function save(blob,ext){const u=URL.createObjectURL(blob),a=mk('a',{href:u,download:`rozgrafka-${S.type}-${S.size==='custom'?S.cw+'x'+S.ch:S.size}.${ext}`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;try{save(await toPDF(),'pdf');toast('PDF готовий. Друкуйте в масштабі 100 %')}catch(e){console.error(e);toast('Не вдалося створити PDF')}finally{b.disabled=false}};
+$('svg').onclick=()=>save(new Blob([toSVG(build(S,evenView))],{type:'image/svg+xml'}),'svg');
+$('png').onclick=()=>{const D=build(S,evenView),want=D.W/25.4*300,w=Math.min(want,Math.sqrt(16e6*D.W/D.H)),cv=mk('canvas');paint(cv,D,w,.8);
+  cv.toBlob(b=>{if(!b)return toast('Не вдалося створити PNG');save(b,'png');toast(`PNG, ${Math.round(w/D.W*25.4)} dpi`)},'image/png')};
+$('zoom').onclick=()=>{zoom=zoom===4?1:zoom*2;preview()};
+$('side').onclick=()=>{evenView=!evenView;preview()};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==pack()){S=unpack(h);all()}});
+new ResizeObserver(preview).observe($('desk'));
+S=unpack(location.hash.slice(1));drawTypes();all();
+</script>
+</body>
+</html>
