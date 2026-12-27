@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Розграфка: папір для друку</title>
+<title>Папірко: папір для друку</title>
 <meta name="description" content="Клітинка, лінійка, крапки, ізометрія, ноти та інші розграфлення з експортом у PDF у точних міліметрах.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d5a4c'/%3E%3Cpath d='M7 5h18v22H7z' fill='%23fff'/%3E%3Cpath d='M7 11h18M7 16h18M7 21h18M16 5v22M20.500 5v22' stroke='%237d93c8'/%3E%3Cpath d='M11.500 5v22' stroke='%23d32f4b' stroke-width='1.500'/%3E%3C/svg%3E">
 <style>
@@ -90,7 +90,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pick);margin:0}
   <div id="deskbar"><span id="info"></span><button id="side" hidden></button><button id="zoom" aria-label="Змінити масштаб перегляду">×1</button></div>
 </section>
 <main id="panel">
-  <h1>Розграфка</h1>
+  <h1>Папірко</h1>
   <div id="types" role="group" aria-label="Тип розграфлення"></div>
   <details open><summary>Розграфлення</summary><div id="g-type"></div></details>
   <details open><summary>Аркуш</summary><div id="g-page"></div></details>
@@ -288,7 +288,7 @@ async function deflate(u){if(typeof CompressionStream==='undefined')return null;
 async function toPDF(){
   const enc=new TextEncoder(),out=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;out.push(b);len+=b.length};
   const obj=(i,...x)=>{off[i]=len;put(i+' 0 obj\n');x.forEach(put);put('\nendobj\n')};
-  const[W,H]=pageSize(),two=S.mirror&&S.pages>1,first=two?6:5,title='FEFF'+[...('Розграфка: '+TYPES[S.type].name)].map(c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('');
+  const[W,H]=pageSize(),two=S.mirror&&S.pages>1,first=two?6:5,title='FEFF'+[...('Папірко: '+TYPES[S.type].name)].map(c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('');
   put('%PDF-1.7\n');put(new Uint8Array([37,226,227,207,211,10]));
   obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');
   obj(2,`<</Type/Pages/Count ${S.pages}/Kids[${Array.from({length:S.pages},(_,i)=>first+i+' 0 R').join(' ')}]>>`);
@@ -337,7 +337,7 @@ function drawPanels(){
   drawTpl()}
 
 /* шаблони */
-const KEY='rozgrafka-templates';
+const KEY='papirko-templates';
 let tpl=[];try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))tpl=v.filter(x=>x&&typeof x.n==='string'&&typeof x.q==='string')}catch{}
 function saveTpl(){try{localStorage.setItem(KEY,JSON.stringify(tpl))}catch{toast('Браузер не дозволив зберегти шаблон')}}
 function drawTpl(){
@@ -371,7 +371,7 @@ function changed(){cancelAnimationFrame(raf);raf=requestAnimationFrame(preview);
 function all(){drawPanels();mark();changed()}
 
 let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2600)}
-function save(blob,ext){const u=URL.createObjectURL(blob),a=mk('a',{href:u,download:`rozgrafka-${S.type}-${S.size==='custom'?S.cw+'x'+S.ch:S.size}.${ext}`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function save(blob,ext){const u=URL.createObjectURL(blob),a=mk('a',{href:u,download:`papirko-${S.type}-${S.size==='custom'?S.cw+'x'+S.ch:S.size}.${ext}`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 $('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;try{save(await toPDF(),'pdf');toast('PDF готовий. Друкуйте в масштабі 100 %')}catch(e){console.error(e);toast('Не вдалося створити PDF')}finally{b.disabled=false}};
 $('svg').onclick=()=>save(new Blob([toSVG(build(S,evenView))],{type:'image/svg+xml'}),'svg');
 $('png').onclick=()=>{const D=build(S,evenView),want=D.W/25.4*300,w=Math.min(want,Math.sqrt(16e6*D.W/D.H)),cv=mk('canvas');paint(cv,D,w,.8);
